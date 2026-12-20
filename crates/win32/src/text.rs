@@ -343,12 +343,18 @@ mod tests {
     }
 
     /// Di Windows ini membandingkan kedua jalur; di Wine hanya cadangan yang tersedia.
+    ///
+    /// Hanya batas karakter yang dibandingkan. Di tengah pasangan surrogate (emoji) kursor
+    /// tidak pernah berada, dan di sana DirectWrite memberi awal emoji sedangkan cadangan
+    /// memberi akhirnya; dulu test ini memeriksa posisi itu juga dan gagal di Windows asli.
     #[test]
     fn fallback_grid_matches_native_hit_testing() {
-        let layout = engine()
-            .annotation(block("halo 👍 dunia\nbaris dua", 900.0))
-            .unwrap();
-        for unit in 0..23 {
+        let text = "halo 👍 dunia\nbaris dua";
+        let layout = engine().annotation(block(text, 900.0)).unwrap();
+        let mut boundaries: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+        boundaries.push(text.len());
+        for index in boundaries {
+            let unit = to_unit(text, index);
             let Some(native) = layout.native_caret(unit) else {
                 return;
             };
