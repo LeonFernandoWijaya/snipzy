@@ -1,0 +1,51 @@
+name: Rilis
+
+# Lindungi tag v* dan environment "release" (wajib approval) di pengaturan repo.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Build Windows x64
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write # membuat halaman rilis
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          cache: false
+      - name: Tag harus sama dengan versi di Cargo.toml
+        shell: pwsh
+        run: |
+          $meta = cargo metadata --no-deps --format-version 1 --locked | ConvertFrom-Json
+          $version = ($meta.packages | Where-Object name -eq 'snipzy').version
+          if ("v$version" -ne $env:GITHUB_REF_NAME) {
+            throw "Tag $env:GITHUB_REF_NAME tidak cocok dengan versi $version"
+          }
+      - run: cargo test --workspace --all-features --locked
+      # Daftar dependency ditanam ke dalam .exe supaya bisa diaudit dengan `cargo audit bin`.
+      - run: cargo install cargo-auditable --locked
+      - run: cargo auditable build --release --package snipzy --locked
+      # Code signing: tambahkan langkah signtool atau Artifact Signing di sini, SEBELUM
+      # checksum dihitung. Sertifikat disimpan di secret environment "release".
+      # Nama file tetap sama di setiap versi, sehingga tautan
+      # releases/latest/download/snipzy-windows-x64.exe di README selalu ke versi terbaru.
+      - name: Checksum
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          $name = "snipzy-windows-x64.exe"
+          Copy-Item target/release/snipzy.exe "dist/$name"
+          $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name" | Out-File "dist/$name.sha256" -Encoding ascii
+      - name: Buat draft rilis
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist).FullName --draft --verify-tag --title "Snipzy $env:GITHUB_REF_NAME" --notes "Lihat CHANGELOG.md"

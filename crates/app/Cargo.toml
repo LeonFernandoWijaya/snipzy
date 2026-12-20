@@ -1,0 +1,25 @@
+[package]
+name = "snipzy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Snipping tool ringan untuk Windows dengan teks yang bisa diketik di hasil screenshot"
+
+[lints]
+workspace = true
+
+[target.'cfg(windows)'.dependencies]
+anyhow.workspace = true
+directories.workspace = true
+snipzy-storage.workspace = true
+snipzy-ui.workspace = true
+snipzy-win32.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+
+[build-dependencies]
+winresource.workspace = true

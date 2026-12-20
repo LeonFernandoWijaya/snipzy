@@ -1,0 +1,19 @@
+[package]
+name = "snipzy-storage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Penyimpanan Snipzy: PNG dan file pengaturan, ditulis secara atomik"
+
+[lints]
+workspace = true
+
+[dependencies]
+png.workspace = true
+serde_json.workspace = true
+snipzy-core.workspace = true
+tempfile.workspace = true
+tracing.workspace = true

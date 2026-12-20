@@ -1,0 +1,7 @@
+[registry]
+# Versi crate yang baru dipublish tidak langsung dipakai (perlindungan supply chain).
+global-min-publish-age = "7 days"
+
+# Satu file .exe tanpa perlu VC++ Redistributable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
